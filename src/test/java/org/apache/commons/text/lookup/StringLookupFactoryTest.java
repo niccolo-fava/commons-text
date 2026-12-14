@@ -16,11 +16,12 @@
  */
 package org.apache.commons.text.lookup;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 
+import org.apache.commons.text.StringSubstitutor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -30,24 +31,40 @@ import org.junit.jupiter.api.Test;
 public class StringLookupFactoryTest {
 
     public static void assertDefaultKeys(final Map<String, StringLookup> stringLookupMap) {
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_BASE64_DECODER)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_BASE64_ENCODER)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_CONST)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_DATE)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_DNS)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_ENV)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_FILE)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_JAVA)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_LOCALHOST)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_PROPERTIES)));
-        assertTrue(
-            stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_RESOURCE_BUNDLE)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_SCRIPT)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_SYS)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_URL)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_URL_DECODER)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_URL_ENCODER)));
-        assertTrue(stringLookupMap.containsKey(InterpolatorStringLookup.toKey(StringLookupFactory.KEY_XML)));
+        Assertions.assertEquals(new HashSet<>(Arrays.asList("base64", "base64decoder", "base64encoder", "const",
+            "date", "env", "file", "java", "localhost", "properties", "resourcebundle", "sys", "urldecoder",
+            "urlencoder", "xml")), stringLookupMap.keySet());
+    }
+
+    @Test
+    public void testCreateInterpolatorUsesSafeDefaults() {
+        final StringSubstitutor substitutor = StringSubstitutor.createInterpolator();
+        final InterpolatorStringLookup lookup = (InterpolatorStringLookup) substitutor.getStringLookup();
+        // Check the registry first so a regression cannot invoke any of these lookups.
+        assertDefaultKeys(lookup.getStringLookupMap());
+        final String unresolved = "${dns:unused} ${url:unused} ${script:unused}";
+        Assertions.assertEquals("Hello Hello " + unresolved,
+            substitutor.replace("${BASE64:SGVsbG8=} ${base64Decoder:SGVsbG8=} " + unresolved));
+    }
+
+    @Test
+    public void testConfiguredDefaultStringLookups() {
+        final Map<String, StringLookup> lookups =
+            StringLookupFactory.createDefaultStringLookups(" DnS, URL script, base64_decoder ");
+        Assertions.assertEquals(new HashSet<>(Arrays.asList("dns", "url", "script", "base64decoder", "base64")),
+            lookups.keySet());
+        Assertions.assertSame(DnsStringLookup.INSTANCE, lookups.get("dns"));
+        Assertions.assertSame(UrlStringLookup.INSTANCE, lookups.get("url"));
+        Assertions.assertSame(ScriptStringLookup.INSTANCE, lookups.get("script"));
+        Assertions.assertSame(StringLookupFactory.INSTANCE.base64DecoderStringLookup(), lookups.get("base64"));
+    }
+
+    @Test
+    public void testEmptyAndInvalidDefaultStringLookups() {
+        Assertions.assertTrue(StringLookupFactory.createDefaultStringLookups("").isEmpty());
+        Assertions.assertTrue(StringLookupFactory.createDefaultStringLookups(" \t ").isEmpty());
+        Assertions.assertThrows(IllegalArgumentException.class,
+            () -> StringLookupFactory.createDefaultStringLookups("BASE64_ENCODER, unknown"));
     }
 
     @Test

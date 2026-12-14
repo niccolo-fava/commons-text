@@ -19,6 +19,8 @@ package org.apache.commons.text.lookup;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -40,7 +42,10 @@ import org.apache.commons.text.StringSubstitutor;
  * <li>{@link #interpolatorStringLookup(Map, StringLookup, boolean)}.</li>
  * </ul>
  * <p>
- * The default lookups are:
+ * The table lists the built-in defaults. The {@value #DEFAULT_STRING_LOOKUPS_PROPERTY} system property
+ * replaces this set with a comma- or whitespace-separated list of {@link DefaultStringLookup} enum names,
+ * matched case-insensitively. An empty value disables all defaults. The property is read when the defaults
+ * are first initialized. DNS, script, and URL lookups require explicit registration or configuration.
  * </p>
  * <table>
  * <caption>Default String Lookups</caption>
@@ -73,12 +78,6 @@ import org.apache.commons.text.StringSubstitutor;
  * <td>{@link StringLookup}</td>
  * <td>{@link #dateStringLookup()}</td>
  * <td>1.5</td>
- * </tr>
- * <tr>
- * <td>{@value #KEY_DNS}</td>
- * <td>{@link StringLookup}</td>
- * <td>{@link #dnsStringLookup()}</td>
- * <td>1.8</td>
  * </tr>
  * <tr>
  * <td>{@value #KEY_ENV}</td>
@@ -117,22 +116,10 @@ import org.apache.commons.text.StringSubstitutor;
  * <td>1.6</td>
  * </tr>
  * <tr>
- * <td>{@value #KEY_SCRIPT}</td>
- * <td>{@link StringLookup}</td>
- * <td>{@link #scriptStringLookup()}</td>
- * <td>1.5</td>
- * </tr>
- * <tr>
  * <td>{@value #KEY_SYS}</td>
  * <td>{@link StringLookup}</td>
  * <td>{@link #systemPropertyStringLookup()}</td>
  * <td>1.3</td>
- * </tr>
- * <tr>
- * <td>{@value #KEY_URL}</td>
- * <td>{@link StringLookup}</td>
- * <td>{@link #urlStringLookup()}</td>
- * <td>1.5</td>
  * </tr>
  * <tr>
  * <td>{@value #KEY_URL_DECODER}</td>
@@ -177,6 +164,17 @@ import org.apache.commons.text.StringSubstitutor;
  * @since 1.3
  */
 public final class StringLookupFactory {
+
+    /** Holds the configured defaults until they are first needed. */
+    private static final class DefaultStringLookupsHolder {
+
+        private static final Map<String, StringLookup> DEFAULTS =
+            createDefaultStringLookups(System.getProperty(DEFAULT_STRING_LOOKUPS_PROPERTY));
+    }
+
+    /** System property that configures the lookups added by {@link #addDefaultStringLookups(Map)}. */
+    public static final String DEFAULT_STRING_LOOKUPS_PROPERTY =
+        "org.apache.commons.text.lookup.StringLookupFactory.defaultStringLookups";
 
     /**
      * Defines the singleton for this class.
@@ -292,7 +290,7 @@ public final class StringLookupFactory {
     public static final String KEY_DATE = "date";
 
     /**
-     * Default lookup key for interpolation {@value #KEY_DNS}.
+     * Lookup key for explicitly enabled interpolation {@value #KEY_DNS}.
      *
      * @since 1.8
      */
@@ -341,7 +339,7 @@ public final class StringLookupFactory {
     public static final String KEY_RESOURCE_BUNDLE = "resourceBundle";
 
     /**
-     * Default lookup key for interpolation {@value #KEY_SCRIPT}.
+     * Lookup key for explicitly enabled interpolation {@value #KEY_SCRIPT}.
      *
      * @since 1.6
      */
@@ -355,7 +353,7 @@ public final class StringLookupFactory {
     public static final String KEY_SYS = "sys";
 
     /**
-     * Default lookup key for interpolation {@value #KEY_URL}.
+     * Lookup key for explicitly enabled interpolation {@value #KEY_URL}.
      *
      * @since 1.6
      */
@@ -399,20 +397,63 @@ public final class StringLookupFactory {
     }
 
     /**
-     * Adds the {@link StringLookupFactory default lookups}.
+     * Adds the configured {@link StringLookupFactory default lookups}.
      *
      * @param stringLookupMap the map of string lookups.
      * @since 1.5
      */
     public void addDefaultStringLookups(final Map<String, StringLookup> stringLookupMap) {
         if (stringLookupMap != null) {
-            // "base64" is deprecated in favor of KEY_BASE64_DECODER.
-            stringLookupMap.put("base64", StringLookupFactory.INSTANCE_BASE64_DECODER);
-            for (final DefaultStringLookup stringLookup : DefaultStringLookup.values()) {
-                stringLookupMap.put(InterpolatorStringLookup.toKey(stringLookup.getKey()),
-                    stringLookup.getStringLookup());
-            }
+            stringLookupMap.putAll(DefaultStringLookupsHolder.DEFAULTS);
         }
+    }
+
+    private static void addLookup(final Map<String, StringLookup> lookups, final DefaultStringLookup lookup) {
+        lookups.put(toKey(lookup.getKey()), lookup.getStringLookup());
+        if (lookup == DefaultStringLookup.BASE64_DECODER) {
+            // "base64" is deprecated in favor of KEY_BASE64_DECODER.
+            lookups.put("base64", lookup.getStringLookup());
+        }
+    }
+
+    static Map<String, StringLookup> createDefaultStringLookups(final String configuredLookups) {
+        final Map<String, StringLookup> lookups = new HashMap<>();
+        if (configuredLookups == null) {
+            final DefaultStringLookup[] defaults = {
+                DefaultStringLookup.BASE64_DECODER,
+                DefaultStringLookup.BASE64_ENCODER,
+                DefaultStringLookup.CONST,
+                DefaultStringLookup.DATE,
+                DefaultStringLookup.ENVIRONMENT,
+                DefaultStringLookup.FILE,
+                DefaultStringLookup.JAVA,
+                DefaultStringLookup.LOCAL_HOST,
+                DefaultStringLookup.PROPERTIES,
+                DefaultStringLookup.RESOURCE_BUNDLE,
+                DefaultStringLookup.SYSTEM_PROPERTIES,
+                DefaultStringLookup.URL_DECODER,
+                DefaultStringLookup.URL_ENCODER,
+                DefaultStringLookup.XML
+            };
+            for (final DefaultStringLookup lookup : defaults) {
+                addLookup(lookups, lookup);
+            }
+            return lookups;
+        }
+        try {
+            for (final String name : configuredLookups.split("[\\s,]+")) {
+                if (!name.isEmpty()) {
+                    addLookup(lookups, DefaultStringLookup.valueOf(name.toUpperCase(Locale.ROOT)));
+                }
+            }
+        } catch (final IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid default string lookups definition: " + configuredLookups, e);
+        }
+        return lookups;
+    }
+
+    static String toKey(final String key) {
+        return key.toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -593,12 +634,8 @@ public final class StringLookupFactory {
      * StringLookupFactory.INSTANCE.dnsStringLookup().lookup("address|apache.org");
      * </pre>
      * <p>
-     * Using a {@link StringSubstitutor}:
+     * Enable this lookup explicitly to use it with an interpolator. See the class documentation for configuration.
      * </p>
-     *
-     * <pre>
-     * StringSubstitutor.createInterpolator().replace("... ${dns:address|apache.org} ..."));
-     * </pre>
      * <p>
      * The above examples convert {@code "address|apache.org"} to {@code "95.216.24.32} (or {@code "40.79.78.1"}).
      * </p>
@@ -954,12 +991,8 @@ public final class StringLookupFactory {
      * StringLookupFactory.INSTANCE.scriptStringLookup().lookup("javascript:3 + 4");
      * </pre>
      * <p>
-     * Using a {@link StringSubstitutor}:
+     * Enable this lookup explicitly to use it with an interpolator. See the class documentation for configuration.
      * </p>
-     *
-     * <pre>
-     * StringSubstitutor.createInterpolator().replace("... ${javascript:3 + 4} ..."));
-     * </pre>
      * <p>
      * The above examples convert {@code "javascript:3 + 4"} to {@code "7"}.
      * </p>
@@ -1084,12 +1117,8 @@ public final class StringLookupFactory {
      * StringLookupFactory.INSTANCE.urlStringLookup().lookup("UTF-8:https://www.apache.org");
      * </pre>
      * <p>
-     * Using a {@link StringSubstitutor}:
+     * Enable this lookup explicitly to use it with an interpolator. See the class documentation for configuration.
      * </p>
-     *
-     * <pre>
-     * StringSubstitutor.createInterpolator().replace("... ${url:UTF-8:https://www.apache.org} ..."));
-     * </pre>
      * <p>
      * The above examples convert {@code "UTF-8:https://www.apache.org"} to the contents of that page.
      * </p>
