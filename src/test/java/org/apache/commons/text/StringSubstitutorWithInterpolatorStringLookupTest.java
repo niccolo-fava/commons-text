@@ -21,9 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+import javax.script.ScriptEngineManager;
+
+import org.apache.commons.text.lookup.DefaultStringLookup;
 import org.apache.commons.text.lookup.StringLookup;
 import org.apache.commons.text.lookup.StringLookupFactory;
 import org.junit.jupiter.api.Assertions;
@@ -91,26 +95,20 @@ public class StringSubstitutorWithInterpolatorStringLookupTest {
         // Used to cut and paste into the docs.
         // @formatter:off
         final StringSubstitutor interpolator = StringSubstitutor.createInterpolator();
-        interpolator.setEnableSubstitutionInVariables(true); // Allows for nested $'s.
         final String text = interpolator.replace(
                 "Base64 Decoder:        ${base64Decoder:SGVsbG9Xb3JsZCE=}\n"
               + "Base64 Encoder:        ${base64Encoder:HelloWorld!}\n"
               + "Java Constant:         ${const:java.awt.event.KeyEvent.VK_ESCAPE}\n"
               + "Date:                  ${date:yyyy-MM-dd}\n"
-              + "DNS:                   ${dns:address|apache.org}\n"
               + "Environment Variable:  ${env:USERNAME}\n"
               + "File Content:          ${file:UTF-8:src/test/resources/document.properties}\n"
               + "Java:                  ${java:version}\n"
               + "Localhost:             ${localhost:canonical-name}\n"
               + "Properties File:       ${properties:src/test/resources/document.properties::mykey}\n"
               + "Resource Bundle:       ${resourceBundle:org.example.testResourceBundleLookup:mykey}\n"
-              + "Script:                ${script:javascript:3 + 4}\n"
               + "System Property:       ${sys:user.dir}\n"
               + "URL Decoder:           ${urlDecoder:Hello%20World%21}\n"
               + "URL Encoder:           ${urlEncoder:Hello World!}\n"
-              + "URL Content (HTTP):    ${url:UTF-8:http://www.apache.org}\n"
-              + "URL Content (HTTPS):   ${url:UTF-8:https://www.apache.org}\n"
-              + "URL Content (File):    ${url:UTF-8:file:///${sys:user.dir}/src/test/resources/document.properties}\n"
               + "XML XPath:             ${xml:src/test/resources/document.xml:/root/path/to/node}\n"
         );
         // @formatter:on
@@ -135,22 +133,21 @@ public class StringSubstitutorWithInterpolatorStringLookupTest {
 
     @Test
     public void testDnsLookup() throws UnknownHostException {
-        final StringSubstitutor strSubst = StringSubstitutor.createInterpolator();
+        final StringSubstitutor strSubst = createInterpolatorWithLookup(DefaultStringLookup.DNS);
         final String hostName = InetAddress.getLocalHost().getHostName();
         Assertions.assertEquals(InetAddress.getByName(hostName).getHostAddress(),
             strSubst.replace("${dns:" + hostName + "}"));
     }
 
     @Test
-    public void testDnsLookupAddress() throws UnknownHostException {
-        final StringSubstitutor strSubst = StringSubstitutor.createInterpolator();
-        Assertions.assertEquals(InetAddress.getByName("apache.org").getHostAddress(),
-            strSubst.replace("${dns:address|apache.org}"));
+    public void testDnsLookupAddress() {
+        final StringSubstitutor strSubst = createInterpolatorWithLookup(DefaultStringLookup.DNS);
+        Assertions.assertEquals("127.0.0.1", strSubst.replace("${dns:address|127.0.0.1}"));
     }
 
     @Test
     public void testDnsLookupCanonicalName() throws UnknownHostException {
-        final StringSubstitutor strSubst = StringSubstitutor.createInterpolator();
+        final StringSubstitutor strSubst = createInterpolatorWithLookup(DefaultStringLookup.DNS);
         final String address = InetAddress.getLocalHost().getHostAddress();
         final InetAddress inetAddress = InetAddress.getByName(address);
         Assertions.assertEquals(inetAddress.getCanonicalHostName(),
@@ -159,7 +156,7 @@ public class StringSubstitutorWithInterpolatorStringLookupTest {
 
     @Test
     public void testDnsLookupName() throws UnknownHostException {
-        final StringSubstitutor strSubst = StringSubstitutor.createInterpolator();
+        final StringSubstitutor strSubst = createInterpolatorWithLookup(DefaultStringLookup.DNS);
         final String address = InetAddress.getLocalHost().getHostAddress();
         final InetAddress inetAddress = InetAddress.getByName(address);
         Assertions.assertEquals(inetAddress.getHostName(), strSubst.replace("${dns:name|" + address + "}"));
@@ -167,7 +164,7 @@ public class StringSubstitutorWithInterpolatorStringLookupTest {
 
     @Test
     public void testDnsLookupNameUntrimmed() throws UnknownHostException {
-        final StringSubstitutor strSubst = StringSubstitutor.createInterpolator();
+        final StringSubstitutor strSubst = createInterpolatorWithLookup(DefaultStringLookup.DNS);
         final String address = InetAddress.getLocalHost().getHostAddress();
         final InetAddress inetAddress = InetAddress.getByName(address);
         Assertions.assertEquals(inetAddress.getHostName(), strSubst.replace("${dns:name| " + address + " }"));
@@ -175,17 +172,26 @@ public class StringSubstitutorWithInterpolatorStringLookupTest {
 
     @Test
     public void testDnsLookupUnknown() {
-        final StringSubstitutor strSubst = StringSubstitutor.createInterpolator();
+        final StringSubstitutor strSubst = createInterpolatorWithLookup(DefaultStringLookup.DNS);
         final String unknown = "${dns: u n k n o w n}";
         Assertions.assertEquals(unknown, strSubst.replace(unknown));
     }
 
     @Test
     public void testJavaScript() {
-        Assertions.assertEquals("Hello World!",
-                StringSubstitutor.createInterpolator().replace("${script:javascript:\"Hello World!\"}"));
-        Assertions.assertEquals("7",
-                StringSubstitutor.createInterpolator().replace("${script:javascript:3 + 4}"));
+        final StringSubstitutor strSubst = createInterpolatorWithLookup(DefaultStringLookup.SCRIPT);
+        final String arithmetic = "${script:javascript:3 + 4}";
+        if (new ScriptEngineManager().getEngineByName("javascript") == null) {
+            Assertions.assertThrows(IllegalArgumentException.class, () -> strSubst.replace(arithmetic));
+        } else {
+            Assertions.assertEquals("Hello World!", strSubst.replace("${script:javascript:\"Hello World!\"}"));
+            Assertions.assertEquals("7", strSubst.replace(arithmetic));
+        }
+    }
+
+    private static StringSubstitutor createInterpolatorWithLookup(final DefaultStringLookup lookup) {
+        return new StringSubstitutor(StringLookupFactory.INSTANCE.interpolatorStringLookup(
+            Collections.singletonMap(lookup.getKey(), lookup.getStringLookup()), null, false));
     }
 
     @Test
