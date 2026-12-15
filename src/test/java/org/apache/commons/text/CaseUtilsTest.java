@@ -41,6 +41,13 @@ public class CaseUtilsTest {
 
     //------------------------------------------------------------------------
     @Test
+    public void testToCamelCaseWithTabDelimiter() {
+        assertThat(CaseUtils.toCamelCase("alpha\tbeta gamma", false)).isEqualTo("alpha\tbetaGamma");
+        assertThat(CaseUtils.toCamelCase("alpha\tbeta gamma", false, '\t')).isEqualTo("alphaBetaGamma");
+    }
+
+    //------------------------------------------------------------------------
+    @Test
     public void testToCamelCase() {
         assertThat(CaseUtils.toCamelCase(null, false, null)).isNull();
         assertThat(CaseUtils.toCamelCase("", true, null)).isEqualTo("");
