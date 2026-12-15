@@ -145,6 +145,12 @@ public class WordUtilsTest {
     }
 
     @Test
+    public void testCapitalizeFullyWithMixedDelimiters() {
+        assertThat(WordUtils.capitalizeFully("hELLO-wORLD_mIXED", new char[] {'-', '_'}))
+            .isEqualTo("Hello-World_Mixed");
+    }
+
+    @Test
     public void testCapitalizeWithDelimiters_String() {
         assertThat(WordUtils.capitalize(null, null)).isNull();
         assertThat(WordUtils.capitalize("", ArrayUtils.EMPTY_CHAR_ARRAY)).isEqualTo("");
