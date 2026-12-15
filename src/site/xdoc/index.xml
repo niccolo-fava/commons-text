@@ -66,6 +66,9 @@ Alternatively you can pull it from the central Maven repositories:
 <!-- ================================================== -->
 <section name="Getting Involved">
 <p>
+Contributors can run <code>mvn -B clean test</code> from the repository root.
+</p>
+<p>
 The <a href="mail-lists.html">commons developer mailing list</a> is the main channel of communication for contributors. Please remember that the lists are shared between all commons components, so prefix your email by [text]. </p>
 <p>You can also visit the #apache-commons IRC channel on irc.freenode.net or peruse <a href="issue-tracking.html">JIRA</a>. Specific links of interest for JIRA are:</p>
 <ul>
