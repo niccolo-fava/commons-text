@@ -59,8 +59,8 @@ public class JaroWinklerDistance implements EditDistance<Double> {
      * distance.apply("PENNSYLVANIA", "PENNCISYLVNIA") = 0.12
      * </pre>
      *
-     * @param left the first CharSequence, must not be null
-     * @param right the second CharSequence, must not be null
+     * @param left the first character sequence, must not be null
+     * @param right the second character sequence, must not be null
      * @return result distance
      * @throws IllegalArgumentException if either CharSequence input is {@code null}
      */

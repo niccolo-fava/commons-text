@@ -39,8 +39,8 @@ public class JaccardDistance implements EditDistance<Double> {
      * Calculates Jaccard distance of two set character sequence passed as
      * input. Calculates Jaccard similarity and returns the complement of it.
      *
-     * @param left first character sequence
-     * @param right second character sequence
+     * @param left the first character sequence, must not be null
+     * @param right the second character sequence, must not be null
      * @return index
      * @throws IllegalArgumentException
      *             if either String input {@code null}
