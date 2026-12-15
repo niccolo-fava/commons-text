@@ -51,6 +51,14 @@ public class JaccardSimilarity implements SimilarityScore<Double> {
         return calculateJaccardSimilarity(left, right);
     }
 
+    private Set<Character> createCharacterSet(final CharSequence sequence) {
+        final Set<Character> set = new HashSet<>();
+        for (int i = 0; i < sequence.length(); i++) {
+            set.add(sequence.charAt(i));
+        }
+        return set;
+    }
+
     /**
      * Calculates Jaccard Similarity of two character sequences passed as
      * input. Does the calculation by identifying the union (characters in at
@@ -67,14 +75,8 @@ public class JaccardSimilarity implements SimilarityScore<Double> {
         if (leftLength == 0 || rightLength == 0) {
             return 0d;
         }
-        final Set<Character> leftSet = new HashSet<>();
-        for (int i = 0; i < leftLength; i++) {
-            leftSet.add(left.charAt(i));
-        }
-        final Set<Character> rightSet = new HashSet<>();
-        for (int i = 0; i < rightLength; i++) {
-            rightSet.add(right.charAt(i));
-        }
+        final Set<Character> leftSet = createCharacterSet(left);
+        final Set<Character> rightSet = createCharacterSet(right);
         final Set<Character> unionSet = new HashSet<>(leftSet);
         unionSet.addAll(rightSet);
         final int intersectionSize = leftSet.size() + rightSet.size() - unionSet.size();
