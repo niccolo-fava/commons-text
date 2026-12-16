@@ -18,9 +18,11 @@ package org.apache.commons.text;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
+import java.util.Locale;
 
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -122,6 +124,23 @@ public class WordUtilsTest {
     @Test
     public void testCapitalizeFully_Text88() {
         assertThat(WordUtils.capitalizeFully("i am fine now", new char[] {})).isEqualTo("I am fine now");
+    }
+
+    @Test
+    public void testCapitalizeFullyWithLocale() {
+        final Locale turkish = new Locale("tr");
+        assertThat(WordUtils.capitalizeFullyWithLocale("iSTANBUL", turkish)).isEqualTo("\u0130stanbul");
+        assertThat(WordUtils.capitalizeFullyWithLocale("iSTANBUL", Locale.ROOT)).isEqualTo("Istanbul");
+        assertThat(WordUtils.capitalizeFullyWithLocale("iSTANBUL-IZMIR", turkish, '-'))
+            .isEqualTo("\u0130stanbul-Izm\u0131r");
+        assertThat(WordUtils.capitalizeFullyWithLocale("ONE TWO", Locale.ROOT, (char[]) null))
+            .isEqualTo("One Two");
+        assertThat(WordUtils.capitalizeFullyWithLocale("ONE TWO", Locale.ROOT, ArrayUtils.EMPTY_CHAR_ARRAY))
+            .isEqualTo("One two");
+        assertThat(WordUtils.capitalizeFullyWithLocale(null, null)).isNull();
+        assertThat(WordUtils.capitalizeFullyWithLocale("", null)).isEqualTo("");
+        assertThatNullPointerException()
+            .isThrownBy(() -> WordUtils.capitalizeFullyWithLocale("iSTANBUL", null));
     }
 
     @Test

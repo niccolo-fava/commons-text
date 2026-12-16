@@ -17,6 +17,7 @@
 package org.apache.commons.text;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -524,6 +525,48 @@ public class WordUtils {
         }
         str = str.toLowerCase();
         return capitalize(str, delimiters);
+    }
+
+    /**
+     * <p>Converts all the delimiter separated words in a String into capitalized words using the supplied locale.
+     * Each word is made up of an uppercase initial character and then a series of lowercase characters.</p>
+     *
+     * <p>The delimiters represent a set of characters understood to separate words. A {@code null} delimiter array
+     * uses a space as the delimiter. The first string character and the first non-delimiter character after a
+     * delimiter will be capitalized.</p>
+     *
+     * <p>A {@code null} or empty input String is returned unchanged. For nonempty input, the locale must not be
+     * {@code null}.</p>
+     *
+     * @param str  the String to capitalize, may be null
+     * @param locale  the locale used to convert case, must not be null for nonempty input
+     * @param delimiters  set of characters to determine capitalization, null means space
+     * @return capitalized String, {@code null} if null String input
+     * @throws NullPointerException if the locale is null and the input is nonempty
+     */
+    public static String capitalizeFullyWithLocale(String str, final Locale locale, final char... delimiters) {
+        if (StringUtils.isEmpty(str)) {
+            return str;
+        }
+        Validate.notNull(locale, "locale");
+        str = str.toLowerCase(locale);
+        final Set<Integer> delimiterSet = generateDelimiterSet(delimiters);
+        final StringBuilder result = new StringBuilder(str.length());
+        boolean capitalizeNext = true;
+        for (int index = 0; index < str.length();) {
+            final int codePoint = str.codePointAt(index);
+            if (delimiterSet.contains(codePoint)) {
+                capitalizeNext = true;
+                result.appendCodePoint(codePoint);
+            } else if (capitalizeNext) {
+                result.append(new String(Character.toChars(codePoint)).toUpperCase(locale));
+                capitalizeNext = false;
+            } else {
+                result.appendCodePoint(codePoint);
+            }
+            index += Character.charCount(codePoint);
+        }
+        return result.toString();
     }
 
     //-----------------------------------------------------------------------
