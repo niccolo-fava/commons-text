@@ -1064,4 +1064,14 @@ public class StringSubstitutorTest {
         assertEqualsCharSeq("value $${escaped}", replace(sub, org));
     }
 
+    @Test
+    public void testSubstitutePreserveEscapeWithResolvableVariable() throws IOException {
+        final Map<String, String> map = new HashMap<>();
+        map.put("animal", ACTUAL_ANIMAL);
+        final StringSubstitutor sub = new StringSubstitutor(map);
+        sub.setPreserveEscapes(true);
+
+        assertEqualsCharSeq("$${animal} " + ACTUAL_ANIMAL, replace(sub, "$${animal} ${animal}"));
+    }
+
 }
