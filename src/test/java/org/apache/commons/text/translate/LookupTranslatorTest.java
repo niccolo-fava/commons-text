@@ -57,6 +57,14 @@ public class LookupTranslatorTest  {
     }
 
     @Test
+    public void testSupplementaryCodePointLookupPreservesFollowingText() {
+        final Map<CharSequence, CharSequence> translatorMap = new HashMap<>();
+        translatorMap.put("😀", "smile");
+        final LookupTranslator lt = new LookupTranslator(translatorMap);
+        assertThat(lt.translate("😀abc")).isEqualTo("smileabc");
+    }
+
+    @Test
     public void testFailsToCreateLookupTranslatorThrowsInvalidParameterException() {
         assertThatExceptionOfType(InvalidParameterException.class).isThrownBy(() -> new LookupTranslator(null));
     }
