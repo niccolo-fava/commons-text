@@ -227,6 +227,12 @@ public class StringSubstitutorTest {
             target.getValueDelimiterMatcher().toString());
     }
 
+    @Test
+    public void testConstructorWithNullMap() {
+        final StringSubstitutor substitutor = new StringSubstitutor((Map<String, String>) null);
+        assertEquals("${unknown}", substitutor.replace("${unknown}"));
+    }
+
     /**
      * Tests get set.
      */
