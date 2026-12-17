@@ -1853,7 +1853,18 @@ public class TextStringBuilder implements CharSequence, Appendable, Serializable
      * @return true if the builders contain the same characters in the same order
      */
     public boolean equals(final TextStringBuilder other) {
-        return other != null && Arrays.equals(buffer, other.buffer);
+        if (this == other) {
+            return true;
+        }
+        if (other == null || size != other.size) {
+            return false;
+        }
+        for (int i = size - 1; i >= 0; i--) {
+            if (buffer[i] != other.buffer[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -1950,7 +1961,11 @@ public class TextStringBuilder implements CharSequence, Appendable, Serializable
      */
     @Override
     public int hashCode() {
-        return Arrays.hashCode(buffer);
+        int result = 1;
+        for (int i = 0; i < size; i++) {
+            result = 31 * result + buffer[i];
+        }
+        return result;
     }
 
     /**
