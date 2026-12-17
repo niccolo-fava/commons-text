@@ -103,10 +103,7 @@ public class CaseUtils {
                 index += Character.charCount(codePoint);
             }
         }
-        if (outOffset != 0) {
-            return new String(newCodePoints, 0, outOffset);
-        }
-        return str;
+        return new String(newCodePoints, 0, outOffset);
     }
 
     /**
