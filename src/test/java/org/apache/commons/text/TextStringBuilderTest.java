@@ -920,6 +920,12 @@ public class TextStringBuilderTest {
         assertTrue(sb1.equals(sb2));
         assertTrue(sb1.equals((Object) sb2));
 
+        final TextStringBuilder sb3 = new TextStringBuilder(64).append("abc");
+        assertTrue(sb1.equals(sb3));
+        assertTrue(sb3.equals(sb1));
+        assertTrue(sb1.equals((Object) sb3));
+        assertTrue(sb3.equals((Object) sb1));
+
         assertFalse(sb1.equals(Integer.valueOf(1)));
         assertFalse(sb1.equals("abc"));
     }
@@ -1058,7 +1064,7 @@ public class TextStringBuilderTest {
         final TextStringBuilder sb = new TextStringBuilder();
         final int hc1a = sb.hashCode();
         final int hc1b = sb.hashCode();
-        final int emptyHc = Arrays.hashCode(sb.getBuffer());
+        final int emptyHc = Arrays.hashCode(sb.toCharArray());
         assertEquals(emptyHc, hc1a);
         assertEquals(hc1a, hc1b);
 
@@ -1066,7 +1072,11 @@ public class TextStringBuilderTest {
         final int hc2a = sb.hashCode();
         final int hc2b = sb.hashCode();
         assertTrue(hc2a != emptyHc);
+        assertEquals(Arrays.hashCode(sb.toCharArray()), hc2a);
         assertEquals(hc2a, hc2b);
+
+        final TextStringBuilder other = new TextStringBuilder(64).append("abc");
+        assertEquals(sb.hashCode(), other.hashCode());
     }
 
     @Test
