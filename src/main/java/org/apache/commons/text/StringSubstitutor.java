@@ -430,7 +430,8 @@ public class StringSubstitutor {
      * @param valueMap the map with the variables' values, may be null
      */
     public <V> StringSubstitutor(final Map<String, V> valueMap) {
-        this(StringLookupFactory.INSTANCE.mapStringLookup(valueMap), DEFAULT_PREFIX, DEFAULT_SUFFIX, DEFAULT_ESCAPE);
+        this(valueMap == null ? null : StringLookupFactory.INSTANCE.mapStringLookup(valueMap), DEFAULT_PREFIX,
+            DEFAULT_SUFFIX, DEFAULT_ESCAPE);
     }
 
     /**
@@ -443,7 +444,8 @@ public class StringSubstitutor {
      * @throws IllegalArgumentException if the prefix or suffix is null
      */
     public <V> StringSubstitutor(final Map<String, V> valueMap, final String prefix, final String suffix) {
-        this(StringLookupFactory.INSTANCE.mapStringLookup(valueMap), prefix, suffix, DEFAULT_ESCAPE);
+        this(valueMap == null ? null : StringLookupFactory.INSTANCE.mapStringLookup(valueMap), prefix, suffix,
+            DEFAULT_ESCAPE);
     }
 
     /**
@@ -458,7 +460,7 @@ public class StringSubstitutor {
      */
     public <V> StringSubstitutor(final Map<String, V> valueMap, final String prefix, final String suffix,
         final char escape) {
-        this(StringLookupFactory.INSTANCE.mapStringLookup(valueMap), prefix, suffix, escape);
+        this(valueMap == null ? null : StringLookupFactory.INSTANCE.mapStringLookup(valueMap), prefix, suffix, escape);
     }
 
     /**
@@ -474,7 +476,8 @@ public class StringSubstitutor {
      */
     public <V> StringSubstitutor(final Map<String, V> valueMap, final String prefix, final String suffix,
         final char escape, final String valueDelimiter) {
-        this(StringLookupFactory.INSTANCE.mapStringLookup(valueMap), prefix, suffix, escape, valueDelimiter);
+        this(valueMap == null ? null : StringLookupFactory.INSTANCE.mapStringLookup(valueMap), prefix, suffix, escape,
+            valueDelimiter);
     }
 
     /**
